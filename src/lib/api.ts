@@ -100,6 +100,7 @@ export interface ScoreSnapshot {
 export interface TripSession {
   sessionId: string;
   driverName: string;
+  driverId: string | null;
   startedAt: string;
   endedAt: string | null;
   isActive: boolean;
@@ -129,7 +130,7 @@ export const api = {
     request<Vehicle>('PUT', `/api/vehicles/${encodeURIComponent(id)}`, token, input),
 
   // Trips (PBI #16 / #26, app/api/analytics.py)
-  startTrip: (token: string | null, body: { driverName: string; vehicleId?: string; vehicleLabel?: string }) =>
+  startTrip: (token: string | null, body: { vehicleId?: string; vehicleLabel?: string }) =>
     request<{ session: TripSession; latest: ScoreSnapshot | null }>('POST', '/api/analytics/start', token, body),
   advanceTrip: (token: string | null, sessionId: string) =>
     request<{ snapshot: ScoreSnapshot; isActive: boolean }>('GET', `/api/analytics/advance/${encodeURIComponent(sessionId)}`, token),

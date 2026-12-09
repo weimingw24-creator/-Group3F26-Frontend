@@ -11,12 +11,12 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SnapshotView } from '../../components/SnapshotView';
 import { Button, Card, colors, Empty, ErrorText, styles } from '../../components/ui';
 import { api, vehicleLabel, type ScoreSnapshot, type TripSession, type Vehicle } from '../../lib/api';
-import { useToken } from '../../lib/auth';
+import { useAuth } from '../../lib/auth';
 
 const POLL_MS = 1000;
 
 export default function TripScreen() {
-  const token = useToken();
+  const { token, user } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [trip, setTrip] = useState<TripSession | null>(null);
@@ -70,7 +70,7 @@ export default function TripScreen() {
     setFinished(null);
     try {
       const res = await api.startTrip(token, {
-        driverName: token,
+        driverName: user?.fullName ?? 'Driver',
         vehicleId: vehicle.vehicleId,
         vehicleLabel: vehicleLabel(vehicle),
       });

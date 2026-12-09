@@ -9,7 +9,7 @@ function TabGlyph({ glyph, color }: { glyph: string; color: ColorValue }) {
 }
 
 export default function TabLayout() {
-  const { token, signOut } = useAuth();
+  const { token, user, signOut } = useAuth();
 
   return (
     <Tabs
@@ -17,7 +17,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.primary,
         headerRight: () => (
           <Pressable accessibilityRole="button" onPress={signOut} style={{ paddingHorizontal: 16 }}>
-            <Text style={{ color: colors.primary, fontSize: 15 }}>Sign out ({token})</Text>
+            <Text style={{ color: colors.primary, fontSize: 15 }}>Sign out ({user?.fullName ?? token})</Text>
           </Pressable>
         ),
       }}

@@ -49,12 +49,20 @@ function safeJson(text: string): unknown {
 
 // ------------------------------------------------------------------ types
 
+export interface AuthUser {
+  driverId: string;
+  fullName: string;
+  email: string;
+  role: string;
+}
+
 export interface Vehicle {
   vehicleId: string;
   ownerId: string;
   plate: string;
   make: string;
   model: string;
+  label?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -108,22 +116,28 @@ export interface TripSession {
 // ------------------------------------------------------------- endpoints
 
 export const api = {
+  // Auth (app/api/auth.py)
+  login: (email: string, password: string) =>
+    request<{ token: string; user: AuthUser }>('POST', '/api/auth/login', null, { email, password }),
+  logout: (token: string | null) =>
+    request<{ message: string }>('POST', '/api/auth/logout', token),
+
   // Vehicles (PBI #15, app/api/vehicles.py)
-  listVehicles: (token: string) => request<Vehicle[]>('GET', '/api/vehicles', token),
-  addVehicle: (token: string, input: VehicleInput) => request<Vehicle>('POST', '/api/vehicles', token, input),
-  updateVehicle: (token: string, id: string, input: Partial<VehicleInput>) =>
+  listVehicles: (token: string | null) => request<Vehicle[]>('GET', '/api/vehicles', token),
+  addVehicle: (token: string | null, input: VehicleInput) => request<Vehicle>('POST', '/api/vehicles', token, input),
+  updateVehicle: (token: string | null, id: string, input: Partial<VehicleInput>) =>
     request<Vehicle>('PUT', `/api/vehicles/${encodeURIComponent(id)}`, token, input),
 
   // Trips (PBI #16 / #26, app/api/analytics.py)
-  startTrip: (token: string, body: { driverName: string; vehicleId?: string; vehicleLabel?: string }) =>
+  startTrip: (token: string | null, body: { driverName: string; vehicleId?: string; vehicleLabel?: string }) =>
     request<{ session: TripSession; latest: ScoreSnapshot | null }>('POST', '/api/analytics/start', token, body),
-  advanceTrip: (token: string, sessionId: string) =>
+  advanceTrip: (token: string | null, sessionId: string) =>
     request<{ snapshot: ScoreSnapshot; isActive: boolean }>('GET', `/api/analytics/advance/${encodeURIComponent(sessionId)}`, token),
-  endTrip: (token: string, sessionId: string) =>
+  endTrip: (token: string | null, sessionId: string) =>
     request<{ session: TripSession; latest: ScoreSnapshot | null }>('POST', `/api/analytics/end/${encodeURIComponent(sessionId)}`, token),
-  latestSnapshot: (token: string, sessionId: string) =>
+  latestSnapshot: (token: string | null, sessionId: string) =>
     request<{ snapshot: ScoreSnapshot }>('GET', `/api/analytics/latest/${encodeURIComponent(sessionId)}`, token),
-  history: (token: string, limit = 50) =>
+  history: (token: string | null, limit = 50) =>
     request<{ sessions: TripSession[] }>('GET', `/api/analytics/history?limit=${limit}`, token),
 };
 

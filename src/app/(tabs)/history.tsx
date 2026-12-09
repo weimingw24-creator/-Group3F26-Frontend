@@ -13,7 +13,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } fr
 import { SnapshotView } from '../../components/SnapshotView';
 import { Card, Empty, ErrorText, riskColor, styles } from '../../components/ui';
 import { api, type ScoreSnapshot, type TripSession } from '../../lib/api';
-import { useToken } from '../../lib/auth';
+import { useAuth } from '../../lib/auth';
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -21,7 +21,7 @@ function formatWhen(iso: string): string {
 }
 
 export default function HistoryScreen() {
-  const token = useToken();
+  const { token, user } = useAuth();
   const [trips, setTrips] = useState<TripSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +33,9 @@ export default function HistoryScreen() {
     setError(null);
     try {
       const res = await api.history(token, 50);
-      const mine = res.sessions.filter((s) => s.driverName.toLowerCase() === token.toLowerCase());
+      const mine = res.sessions.filter(
+        (s) => s.driverName.toLowerCase() === (user?.fullName ?? '').toLowerCase(),
+      );
       setTrips(mine);
     } catch (e) {
       setError((e as Error).message);

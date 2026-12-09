@@ -5,21 +5,27 @@ import { Button, Card, ErrorText, Field, styles } from '../components/ui';
 import { API_URL } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
-/**
- * Temporary sign-in (see src/lib/auth.tsx). Swap for the real
- * /api/auth/login form once PBI #22 (AuthApiController #53) is merged.
- */
 export default function SignInScreen() {
   const { signIn } = useAuth();
-  const [driverId, setDriverId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = () => {
-    if (!driverId.trim()) {
-      setError('Enter your driver ID.');
+  const submit = async () => {
+    if (!email.trim() || !password) {
+      setError('Enter your email and password.');
       return;
     }
-    signIn(driverId);
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn(email, password);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -29,20 +35,34 @@ export default function SignInScreen() {
         <Text style={styles.muted}>Sign in to manage your vehicles and record trips.</Text>
         <Card>
           <Field
-            label="Driver ID"
-            value={driverId}
+            label="Email"
+            value={email}
             onChangeText={(t) => {
-              setDriverId(t);
+              setEmail(t);
               setError(null);
             }}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="e.g. bashiru"
+            keyboardType="email-address"
+            placeholder="employee@conestoga.ca"
+            returnKeyType="next"
+          />
+          <Field
+            label="Password"
+            value={password}
+            onChangeText={(t) => {
+              setPassword(t);
+              setError(null);
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry
+            placeholder="••••••••"
             returnKeyType="go"
             onSubmitEditing={submit}
           />
           <ErrorText message={error} />
-          <Button title="Sign in" onPress={submit} />
+          <Button title="Sign in" onPress={submit} busy={busy} />
         </Card>
         <Text style={styles.muted}>Server: {API_URL}</Text>
       </View>

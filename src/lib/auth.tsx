@@ -1,20 +1,23 @@
 /**
- * Signed-in driver, kept across app restarts.
+ * Signed-in account, kept across app restarts.
  *
- * Sprint 2 stopgap: Olawale's AuthService (#52 / #53, PBI #22) isn't merged yet,
- * and until it is the backend treats the X-Auth-Token value as the driver id.
- * So "sign in" here just stores a driver id. When /api/auth/login lands,
- * replace signIn() with a call to it and store the returned token instead.
+ * Talks to the backend `/api/auth/login` endpoint: stores the returned session
+ * token and the `user` profile (`driverId`, `fullName`, `email`, `role`).
+ * Sign-out calls `/api/auth/logout` before clearing local state.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-const KEY = 'driverpulse.token';
+import { api, type AuthUser } from './api';
+
+const TOKEN_KEY = 'driverpulse.token';
+const USER_KEY = 'driverpulse.user';
 
 interface AuthState {
   token: string | null;
+  user: AuthUser | null;
   ready: boolean;
-  signIn: (driverId: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -22,30 +25,50 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((saved) => setToken(saved))
-      .catch(() => setToken(null))
+    AsyncStorage.multiGet([TOKEN_KEY, USER_KEY])
+      .then(([tokenEntry, userEntry]) => {
+        setToken(tokenEntry[1]);
+        setUser(userEntry[1] ? (JSON.parse(userEntry[1]) as AuthUser) : null);
+      })
+      .catch(() => {
+        setToken(null);
+        setUser(null);
+      })
       .finally(() => setReady(true));
   }, []);
 
   const value = useMemo<AuthState>(
     () => ({
       token,
+      user,
       ready,
-      signIn: async (driverId) => {
-        const clean = driverId.trim();
-        setToken(clean);
-        await AsyncStorage.setItem(KEY, clean).catch(() => undefined);
+      signIn: async (email, password) => {
+        const res = await api.login(email.trim(), password);
+        setToken(res.token);
+        setUser(res.user);
+        await AsyncStorage.multiSet([
+          [TOKEN_KEY, res.token],
+          [USER_KEY, JSON.stringify(res.user)],
+        ]).catch(() => undefined);
       },
       signOut: async () => {
+        if (token) {
+          try {
+            await api.logout(token);
+          } catch {
+            // session may already be expired; clear local state anyway
+          }
+        }
         setToken(null);
-        await AsyncStorage.removeItem(KEY).catch(() => undefined);
+        setUser(null);
+        await AsyncStorage.multiRemove([TOKEN_KEY, USER_KEY]).catch(() => undefined);
       },
     }),
-    [token, ready],
+    [token, user, ready],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

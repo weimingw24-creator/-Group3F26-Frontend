@@ -24,9 +24,11 @@ npx expo start            # then press w (web), i (iOS sim), a (Android) or scan
 
 On a real phone, `localhost` means the phone itself. Set `EXPO_PUBLIC_API_URL` to your computer's LAN IP (for example `http://192.168.1.20:8000`) and restart `npx expo start`.
 
-## Sign-in (temporary)
+## Sign-in
 
-AuthService (#52 / #53, PBI #22) isn't merged yet. Until it is, the backend treats the `X-Auth-Token` header as the driver id, so the sign-in screen only asks for a driver ID. The trip history list is also filtered to that driver on the client side. When `/api/auth/login` is ready, update `signIn()` in `src/lib/auth.tsx`. The screens don't need to change.
+Sign-in posts `email` and `password` to `POST /api/auth/login`, stores the session token and the returned `user` profile (`driverId`, `fullName`, `email`, `role`). Trips are recorded under the signed-in user's name and History filters to that user. Sign-out calls `POST /api/auth/logout`, then clears local storage.
+
+Seeded demo Employee: `employee@conestoga.ca` / `DemoPass1!` (created by the backend on startup).
 
 ## Layout
 
@@ -43,7 +45,7 @@ src/
   components/           # shared UI (ui.tsx, SnapshotView.tsx)
   lib/
     api.ts              # typed client for the backend contract
-    auth.tsx            # signed-in driver (AsyncStorage)
+    auth.tsx            # session token + user profile (AsyncStorage)
 ```
 
 ## Checks

@@ -16,7 +16,7 @@ import { useAuth } from '../../lib/auth';
 const POLL_MS = 1000;
 
 export default function TripScreen() {
-  const { token, user } = useAuth();
+  const { token } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [trip, setTrip] = useState<TripSession | null>(null);
@@ -70,7 +70,6 @@ export default function TripScreen() {
     setFinished(null);
     try {
       const res = await api.startTrip(token, {
-        driverName: user?.fullName ?? 'Driver',
         vehicleId: vehicle.vehicleId,
         vehicleLabel: vehicleLabel(vehicle),
       });

@@ -3,8 +3,8 @@
  * review past drives". Backend: GET /api/analytics/history and
  * GET /api/analytics/latest/{sessionId}.
  *
- * Until AuthService (#52) is merged the backend returns every driver's trips,
- * so the list is also filtered here to the signed-in driver.
+ * The server decides what you can see: a Driver gets only their own trips,
+ * an Employee gets every driver's (and each row shows whose trip it is).
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -22,6 +22,7 @@ function formatWhen(iso: string): string {
 
 export default function HistoryScreen() {
   const { token, user } = useAuth();
+  const isEmployee = user?.role === 'Employee';
   const [trips, setTrips] = useState<TripSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,11 +33,9 @@ export default function HistoryScreen() {
     setLoading(true);
     setError(null);
     try {
+      // the server returns only this driver's trips (all trips for an Employee)
       const res = await api.history(token, 50);
-      const mine = res.sessions.filter(
-        (s) => s.driverName.toLowerCase() === (user?.fullName ?? '').toLowerCase(),
-      );
-      setTrips(mine);
+      setTrips(res.sessions);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -86,6 +85,7 @@ export default function HistoryScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.title}>{formatWhen(item.startedAt)}</Text>
                   <Text style={styles.muted}>
+                    {isEmployee ? `${item.driverName} · ` : ''}
                     {item.vehicleLabel ?? 'No vehicle'} · {item.isActive ? 'In progress' : `${Math.round(item.durationSeconds ?? 0)} s`}
                   </Text>
                 </View>

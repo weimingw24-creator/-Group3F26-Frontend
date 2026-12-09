@@ -136,6 +136,9 @@ export const api = {
     request<{ snapshot: ScoreSnapshot; isActive: boolean }>('GET', `/api/analytics/advance/${encodeURIComponent(sessionId)}`, token),
   endTrip: (token: string | null, sessionId: string) =>
     request<{ session: TripSession; latest: ScoreSnapshot | null }>('POST', `/api/analytics/end/${encodeURIComponent(sessionId)}`, token),
+  /** The caller's newest snapshot (newest of any driver for an Employee); 404 when there are no trips. */
+  myLatest: (token: string | null) =>
+    request<{ session: TripSession; snapshot: ScoreSnapshot }>('GET', '/api/analytics/latest', token),
   latestSnapshot: (token: string | null, sessionId: string) =>
     request<{ snapshot: ScoreSnapshot }>('GET', `/api/analytics/latest/${encodeURIComponent(sessionId)}`, token),
   history: (token: string | null, limit = 50) =>

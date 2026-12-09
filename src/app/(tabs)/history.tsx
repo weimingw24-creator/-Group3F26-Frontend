@@ -12,7 +12,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } fr
 
 import { SnapshotView } from '../../components/SnapshotView';
 import { Card, Empty, ErrorText, riskColor, styles } from '../../components/ui';
-import { api, type ScoreSnapshot, type TripSession } from '../../lib/api';
+import { api, ApiError, type ScoreSnapshot, type TripSession } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
 function formatWhen(iso: string): string {
@@ -28,14 +28,22 @@ export default function HistoryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, ScoreSnapshot | 'loading' | string>>({});
+  const [last, setLast] = useState<{ session: TripSession; snapshot: ScoreSnapshot } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       // the server returns only this driver's trips (all trips for an Employee)
-      const res = await api.history(token, 50);
+      const [res, newest] = await Promise.all([
+        api.history(token, 50),
+        api.myLatest(token).catch((e) => {
+          if (e instanceof ApiError && e.status === 404) return null; // no trips yet
+          throw e;
+        }),
+      ]);
       setTrips(res.sessions);
+      setLast(newest);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -73,7 +81,22 @@ export default function HistoryScreen() {
       data={trips}
       keyExtractor={(t) => t.sessionId}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
-      ListHeaderComponent={<ErrorText message={error} />}
+      ListHeaderComponent={
+        <View style={{ gap: 12, marginBottom: 12 }}>
+          <ErrorText message={error} />
+          {last && (
+            <Card>
+              <Text style={styles.title}>{isEmployee ? 'Latest snapshot (all drivers)' : 'Your last snapshot'}</Text>
+              <Text style={[styles.muted, { marginBottom: 12 }]}>
+                {isEmployee ? `${last.session.driverName} · ` : ''}
+                {last.session.vehicleLabel ?? 'No vehicle'} · {formatWhen(last.snapshot.recordedAt)}
+              </Text>
+              <SnapshotView snapshot={last.snapshot} />
+            </Card>
+          )}
+          {trips.length > 0 && <Text style={styles.title}>{isEmployee ? 'All trips' : 'Your trips'}</Text>}
+        </View>
+      }
       ListEmptyComponent={loading || error ? undefined : <Empty>No trips yet. Record one on the Trip tab.</Empty>}
       renderItem={({ item }) => {
         const snap = snapshots[item.sessionId];
@@ -86,7 +109,8 @@ export default function HistoryScreen() {
                   <Text style={styles.title}>{formatWhen(item.startedAt)}</Text>
                   <Text style={styles.muted}>
                     {isEmployee ? `${item.driverName} · ` : ''}
-                    {item.vehicleLabel ?? 'No vehicle'} · {item.isActive ? 'In progress' : `${Math.round(item.durationSeconds ?? 0)} s`}
+                    {item.vehicleLabel ?? 'No vehicle'} · {item.isActive ? 'In progress' : `${Math.round(item.durationSeconds ?? 0)} s`} ·{' '}
+                    {item.sampleCount} samples
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
